@@ -1026,29 +1026,30 @@
     <!-- ========================================================================= -->
     <!-- MODAL 2: 💳 新增 / 編輯帳戶彈窗 -->
     <!-- ========================================================================= -->
-    <div v-if="accModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" @click.self="accModal.show = false">
-      <div class="w-full max-w-md glass-card rounded-3xl p-5 space-y-4">
+    <div v-if="accModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="accModal.show = false">
+      <div class="w-full sm:max-w-md glass-card rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto safe-bottom">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-extrabold text-white">{{ accModal.editingId ? '編輯帳戶' : '新增帳戶 / 信用卡' }}</h3>
-          <button @click="accModal.show = false" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+          <button @click="accModal.show = false" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer">✕</button>
         </div>
-        <div class="space-y-3 text-xs">
-          <div class="grid grid-cols-3 gap-2">
-            <div class="col-span-2">
+        <div class="space-y-3.5 text-xs">
+          <!-- 帳戶名稱與已選圖示預覽 -->
+          <div class="flex items-end gap-2.5">
+            <div class="w-12 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
+              {{ accForm.icon || '🏦' }}
+            </div>
+            <div class="flex-1 min-w-0">
               <label class="font-bold text-slate-400 block mb-1">帳戶名稱</label>
               <input type="text" v-model.trim="accForm.name" placeholder="例如：台新 Richart、國泰 CUBE"
                      class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
             </div>
-            <div>
-              <label class="font-bold text-slate-400 block mb-1">圖示</label>
-              <input type="text" v-model.trim="accForm.icon" placeholder="🏦"
-                     class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-center text-white outline-none" />
-            </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
+
+          <!-- 帳戶類型與初始餘額 -->
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="font-bold text-slate-400 block mb-1">帳戶類型</label>
-              <select v-model="accForm.type" class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white outline-none">
+              <select v-model="accForm.type" @change="onAccTypeChange" class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400">
                 <option value="cash">💵 現金</option>
                 <option value="bank">🏦 銀行帳戶</option>
                 <option value="ewallet">📱 電子支付</option>
@@ -1060,24 +1061,60 @@
                 {{ accForm.type === 'credit' ? '初始未繳金額 (負數或0)' : '初始餘額 (TWD)' }}
               </label>
               <input type="number" v-model.number="accForm.initialBalance"
-                     class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white tabular-nums outline-none" />
+                     class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
             </div>
           </div>
+
+          <!-- 信用卡專屬設定 -->
           <div v-if="accForm.type === 'credit'" class="grid grid-cols-3 gap-2">
             <div>
               <label class="font-bold text-slate-400 block mb-1">信用額度</label>
               <input type="number" v-model.number="accForm.creditLimit"
-                     class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white tabular-nums outline-none" />
+                     class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
             </div>
             <div>
               <label class="font-bold text-slate-400 block mb-1">結帳日</label>
               <input type="number" min="1" max="31" v-model.number="accForm.billingDay"
-                     class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white tabular-nums outline-none" />
+                     class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
             </div>
             <div>
               <label class="font-bold text-slate-400 block mb-1">繳款日</label>
               <input type="number" min="1" max="31" v-model.number="accForm.dueDay"
-                     class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white tabular-nums outline-none" />
+                     class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
+            </div>
+          </div>
+
+          <!-- 完整圖示選單 -->
+          <div class="bg-obsidian-950/80 border border-white/10 rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-300">選擇圖示</span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-500">或自訂：</span>
+                <input type="text" v-model.trim="accForm.icon" placeholder="🏦" maxlength="4"
+                       class="w-12 bg-obsidian-900 border border-white/15 focus:border-emerald-400 rounded-lg px-1.5 py-1 text-center text-sm text-white outline-none" />
+              </div>
+            </div>
+
+            <!-- 圖示分類頁籤 -->
+            <div class="grid grid-cols-4 gap-1 bg-obsidian-900 p-1 rounded-xl border border-white/5">
+              <button v-for="grp in accIconGroups" :key="grp.id" type="button"
+                      @click="accIconTab = grp.id"
+                      class="py-1.5 px-1 rounded-lg text-[11px] font-bold transition cursor-pointer truncate"
+                      :class="accIconTab === grp.id ? 'bg-emerald-500 text-obsidian-950 shadow-sm' : 'text-slate-400 hover:text-white'">
+                {{ grp.label }}
+              </button>
+            </div>
+
+            <!-- 圖示點選格線 (8x2 寬敞好按) -->
+            <div class="grid grid-cols-8 gap-1.5">
+              <button v-for="ic in activeAccIcons" :key="ic" type="button"
+                      @click="accForm.icon = ic"
+                      class="h-10 rounded-xl flex items-center justify-center text-xl border transition active:scale-90 cursor-pointer"
+                      :class="accForm.icon === ic
+                        ? 'bg-emerald-500/25 border-emerald-400 ring-1 ring-emerald-400/50 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
+                        : 'bg-white/[0.03] border-white/5 hover:bg-white/10 hover:border-white/20'">
+                {{ ic }}
+              </button>
             </div>
           </div>
         </div>
@@ -1311,6 +1348,29 @@
           // 帳戶 Modal
           accModal: { show: false, editingId: null },
           accForm: { name: '', type: 'bank', icon: '🏦', initialBalance: 0, creditLimit: 100000, billingDay: 15, dueDay: 3 },
+          accIconTab: 'bank',
+          accIconGroups: [
+            {
+              id: 'bank',
+              label: '銀行現金',
+              icons: ['🏦', '🏛️', '💵', '💴', '💶', '💷', '💰', '💸', '👛', '👜', '🐷', '🔐', '🪙', '🧾', '💼', '🏧']
+            },
+            {
+              id: 'credit',
+              label: '信用卡/電支',
+              icons: ['💳', '💎', '👑', '🌟', '🪪', '📱', '📲', '🍎', '💚', '🛍️', '🎁', '🎫', '🚆', '🚌', '🛵', '⚡']
+            },
+            {
+              id: 'invest',
+              label: '投資理財',
+              icons: ['📈', '📊', '💹', '🌐', '🏢', '🏠', '🛡️', '⚖️', '🧭', '🚀', '🔋', '🧲', '🔑', '📦', '🥇', '🏆']
+            },
+            {
+              id: 'life',
+              label: '生活特色',
+              icons: ['🐱', '🐶', '🦊', '🐻', '🦄', '🍀', '🔥', '🌈', '✈️', '🚗', '☕', '🎮', '🎯', '⭐', '❤️', '✨']
+            }
+          ],
 
           // 固定收支 Modal
           recModal: { show: false },
@@ -1528,6 +1588,11 @@
         activeSubCategories() {
           const found = this.activeCategoryList.find(c => c.name === this.txForm.category);
           return found ? found.subs : [];
+        },
+        // 帳戶彈窗目前圖示分類清單
+        activeAccIcons() {
+          const grp = this.accIconGroups.find(g => g.id === this.accIconTab);
+          return grp ? grp.icons : this.accIconGroups[0].icons;
         }
       },
 
@@ -1783,10 +1848,20 @@
               billingDay: Number(acc.billingDay) || 15,
               dueDay: Number(acc.dueDay) || 3
             };
+            this.accIconTab = (acc.type === 'credit' || acc.type === 'ewallet') ? 'credit' : 'bank';
           } else {
             this.accModal = { show: true, editingId: null };
             this.accForm = { name: '', type: 'bank', icon: '🏦', initialBalance: 0, creditLimit: 100000, billingDay: 15, dueDay: 3 };
+            this.accIconTab = 'bank';
           }
+        },
+        onAccTypeChange() {
+          const defaults = { cash: '💵', bank: '🏦', ewallet: '📱', credit: '💳' };
+          const tabMap = { cash: 'bank', bank: 'bank', ewallet: 'credit', credit: 'credit' };
+          if (!this.accModal.editingId) {
+            this.accForm.icon = defaults[this.accForm.type] || '🏦';
+          }
+          this.accIconTab = tabMap[this.accForm.type] || 'bank';
         },
         saveAccount() {
           if (!this.accForm.name) {
