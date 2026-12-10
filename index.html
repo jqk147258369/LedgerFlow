@@ -758,35 +758,35 @@
 
           <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div class="flex flex-wrap gap-2">
-              <button @click="pushToGist(false)" :disabled="!githubToken || gistSyncState === 'syncing'"
-                      class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-obsidian-950 font-extrabold text-xs transition cursor-pointer">
-                ⬆️ 立即上傳覆蓋 Gist
-              </button>
-              <button @click="pullFromGist(false)" :disabled="!githubToken || gistSyncState === 'syncing'"
-                      class="px-4 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-40 text-sky-300 border border-sky-500/30 font-extrabold text-xs transition cursor-pointer">
-                ⬇️ 立即從 Gist 拉取還原
-              </button>
-            </div>
-            <span v-if="gistLastSyncTime" class="text-xs font-bold text-emerald-400 tabular-nums">最近同步：{{ gistLastSyncTime }}</span>
-          </div>
-        </div>
-
-        <!-- 2. 自訂子分類管理 -->
+        <!-- 2. 自訂分類與子分類管理 -->
         <div class="glass-card rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-white">🏷️ 自訂子分類管理</h3>
-            <div class="inline-flex bg-obsidian-950 rounded-xl p-1 text-xs font-bold border border-white/10">
-              <button @click="catManageType = 'expense'" class="px-3 py-1 rounded-lg cursor-pointer"
-                      :class="catManageType === 'expense' ? 'bg-rose-500 text-white' : 'text-slate-400'">支出分類</button>
-              <button @click="catManageType = 'income'" class="px-3 py-1 rounded-lg cursor-pointer"
-                      :class="catManageType === 'income' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400'">收入分類</button>
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <h3 class="text-base font-extrabold text-white">🏷️ 自訂分類與子分類管理</h3>
+            <div class="flex items-center gap-2">
+              <div class="inline-flex bg-obsidian-950 rounded-xl p-1 text-xs font-bold border border-white/10">
+                <button @click="catManageType = 'expense'" class="px-3 py-1 rounded-lg cursor-pointer"
+                        :class="catManageType === 'expense' ? 'bg-rose-500 text-white' : 'text-slate-400'">支出分類</button>
+                <button @click="catManageType = 'income'" class="px-3 py-1 rounded-lg cursor-pointer"
+                        :class="catManageType === 'income' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400'">收入分類</button>
+              </div>
+              <button @click="openCatModal(catManageType, false)"
+                      class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition cursor-pointer whitespace-nowrap">
+                ＋ 新增分類
+              </button>
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div v-for="cat in (catManageType === 'expense' ? expenseCategories : incomeCategories)" :key="cat.name"
                  class="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-2.5">
-              <div class="font-bold text-sm text-white">{{ cat.icon }} {{ cat.name }}</div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-bold text-sm text-white">{{ cat.icon }} {{ cat.name }}</div>
+                <button @click="deleteMainCategory(catManageType, cat.name)"
+                        class="text-[11px] text-slate-500 hover:text-rose-400 px-1.5 py-0.5 rounded-lg hover:bg-rose-500/10 transition cursor-pointer"
+                        title="刪除此主分類">
+                  刪除
+                </button>
+              </div>
               <div class="flex flex-wrap gap-1.5">
                 <span v-for="sub in cat.subs" :key="sub"
                       class="inline-flex items-center gap-1 text-xs bg-obsidian-950 border border-white/10 text-slate-300 px-2 py-1 rounded-lg">
@@ -899,8 +899,8 @@
 
           <!-- 兩層分類選擇 (僅支出 / 收入) -->
           <div v-if="txForm.type === 'expense' || txForm.type === 'income'" class="space-y-2">
-            <!-- 主分類 -->
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <!-- 主分類：改為自動換行顯示，確保「📦 其他」與所有自訂分類一目了然不被隱藏 -->
+            <div class="flex flex-wrap gap-1.5">
               <button v-for="cat in activeCategoryList" :key="cat.name"
                       @click="selectMainCategory(cat)"
                       class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition cursor-pointer flex items-center gap-1"
@@ -908,15 +908,21 @@
                 <span>{{ cat.icon }}</span>
                 <span>{{ cat.name }}</span>
               </button>
+              <button type="button" @click="openCatModal(txForm.type, true)"
+                      class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border border-dashed border-emerald-500/40 bg-emerald-500/5 hover:bg-emerald-500/15 text-emerald-300 transition cursor-pointer">
+                ＋ 新增分類
+              </button>
             </div>
-            <!-- 子分類 -->
-            <div v-if="activeSubCategories.length > 0" class="flex flex-wrap gap-1.5">
+            <!-- 子分類（含即時新增子分類） -->
+            <div class="flex flex-wrap gap-1.5 items-center">
               <button v-for="sub in activeSubCategories" :key="sub"
                       @click="txForm.subCategory = sub"
                       class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
                       :class="txForm.subCategory === sub ? 'bg-white text-obsidian-950 border-white' : 'bg-obsidian-950 text-slate-400 border-white/10 hover:text-white'">
                 {{ sub }}
               </button>
+              <input type="text" v-model.trim="quickSubInput" @keyup.enter="addQuickSubCategory" placeholder="+ 新增子分類"
+                     class="w-24 bg-obsidian-950 border border-dashed border-white/15 focus:border-emerald-400 rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-500 outline-none" />
             </div>
           </div>
 
@@ -1193,7 +1199,77 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- MODAL 4: 自訂確認對話框 (取代瀏覽器原生 confirm) -->
+    <!-- MODAL 4: 🏷️ 新增主分類彈窗 -->
+    <!-- ========================================================================= -->
+    <div v-if="catModal.show" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="catModal.show = false">
+      <div class="w-full sm:max-w-md glass-card rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto safe-bottom">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-white">
+            新增{{ catForm.type === 'income' ? '收入' : '支出' }}分類
+          </h3>
+          <button @click="catModal.show = false" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <div class="space-y-3.5 text-xs">
+          <!-- 分類類型切換（由設定頁開啟時可自由切換） -->
+          <div class="grid grid-cols-2 gap-1 bg-obsidian-950 p-1 rounded-xl border border-white/10 font-bold">
+            <button type="button" @click="catForm.type = 'expense'" class="py-1.5 rounded-lg transition cursor-pointer"
+                    :class="catForm.type === 'expense' ? 'bg-rose-500 text-white' : 'text-slate-400'">支出分類</button>
+            <button type="button" @click="catForm.type = 'income'" class="py-1.5 rounded-lg transition cursor-pointer"
+                    :class="catForm.type === 'income' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400'">收入分類</button>
+          </div>
+
+          <!-- 圖示預覽與分類名稱 -->
+          <div class="flex items-end gap-2.5">
+            <div class="w-12 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0">
+              {{ catForm.icon || '🏷️' }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <label class="font-bold text-slate-400 block mb-1">分類名稱</label>
+              <input type="text" v-model.trim="catForm.name" @keyup.enter="saveMainCategory" placeholder="例如：寵物、孝親費、進修、美容"
+                     class="w-full bg-obsidian-950 border border-white/15 focus:border-emerald-400 rounded-xl px-3 py-2 text-white outline-none" />
+            </div>
+          </div>
+
+          <!-- 預設子分類（選填） -->
+          <div>
+            <label class="font-bold text-slate-400 block mb-1">預設子分類（選填，用逗號分隔）</label>
+            <input type="text" v-model.trim="catForm.subsText" placeholder="例如：飼料, 零食, 看診（可留空）"
+                   class="w-full bg-obsidian-950 border border-white/15 focus:border-emerald-400 rounded-xl px-3 py-2 text-white outline-none" />
+          </div>
+
+          <!-- 分類圖示選單 -->
+          <div class="bg-obsidian-950/80 border border-white/10 rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-300">選擇圖示</span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-500">或自訂：</span>
+                <input type="text" v-model.trim="catForm.icon" placeholder="🏷️" maxlength="4"
+                       class="w-12 bg-obsidian-900 border border-white/15 focus:border-emerald-400 rounded-lg px-1.5 py-1 text-center text-sm text-white outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-8 gap-1.5">
+              <button v-for="ic in catIconPresets" :key="ic" type="button"
+                      @click="catForm.icon = ic"
+                      class="h-10 rounded-xl flex items-center justify-center text-xl border transition active:scale-90 cursor-pointer"
+                      :class="catForm.icon === ic
+                        ? 'bg-emerald-500/25 border-emerald-400 ring-1 ring-emerald-400/50'
+                        : 'bg-white/[0.03] border-white/5 hover:bg-white/10'">
+                {{ ic }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button @click="catModal.show = false" class="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-xs font-bold cursor-pointer">取消</button>
+          <button @click="saveMainCategory" class="px-4 py-2 rounded-xl bg-emerald-500 text-obsidian-950 text-xs font-extrabold cursor-pointer">確認新增</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 5: 自訂確認對話框 (取代瀏覽器原生 confirm) -->
     <!-- ========================================================================= -->
     <div v-if="confirmModal.show" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-sm glass-card rounded-3xl p-5 space-y-4">
@@ -1337,6 +1413,17 @@
           // 設定頁分類管理
           catManageType: 'expense',
           newSubInput: {},
+          quickSubInput: '',
+
+          // 新增主分類 Modal
+          catModal: { show: false, fromTx: false },
+          catForm: { type: 'expense', name: '', icon: '🏷️', subsText: '' },
+          catIconPresets: [
+            '🍽️', '☕', '🧋', '🍜', '🍺', '🚇', '🚗', '⛽',
+            '🛍️', '🏠', '💡', '📱', '🎮', '🎬', '✈️', '🏋️',
+            '🏥', '💊', '🐾', '👶', '🎓', '📚', '💇', '🎁',
+            '🧧', '💰', '💼', '📈', '🪙', '🛠️', '💐', '📦'
+          ],
 
           // 記帳 Modal 與計算機
           txModal: { show: false, editingId: null },
@@ -1942,6 +2029,75 @@
         },
 
         // ==================== 自訂分類 ====================
+        openCatModal(type = 'expense', fromTx = false) {
+          this.catModal = { show: true, fromTx };
+          this.catForm = {
+            type: type === 'income' ? 'income' : 'expense',
+            name: '',
+            icon: type === 'income' ? '💰' : '🏷️',
+            subsText: ''
+          };
+        },
+        saveMainCategory() {
+          const name = (this.catForm.name || '').trim();
+          if (!name) {
+            this.showToast('請輸入分類名稱', 'error');
+            return;
+          }
+          const list = this.catForm.type === 'income' ? this.incomeCategories : this.expenseCategories;
+          if (list.some(c => c.name === name)) {
+            this.showToast('已存在相同名稱的分類', 'error');
+            return;
+          }
+          const subs = (this.catForm.subsText || '')
+            .split(/[,，、\s]+/)
+            .map(s => s.trim())
+            .filter(Boolean);
+          const newCat = {
+            name,
+            icon: (this.catForm.icon || '🏷️').trim() || '🏷️',
+            subs
+          };
+          list.push(newCat);
+          this.catModal.show = false;
+          // 若從記帳彈窗新增，直接自動選取剛建立的分類
+          if (this.catModal.fromTx && this.txForm.type === this.catForm.type) {
+            this.txForm.category = newCat.name;
+            this.txForm.subCategory = newCat.subs[0] || '';
+          }
+          this.persistData();
+          this.showToast(`已新增分類：${newCat.icon} ${newCat.name}`);
+        },
+        deleteMainCategory(type, mainName) {
+          const list = type === 'income' ? this.incomeCategories : this.expenseCategories;
+          if (list.length <= 1) {
+            this.showToast('至少需保留一個分類', 'error');
+            return;
+          }
+          this.openConfirm('刪除主分類', `確定要刪除「${mainName}」分類嗎？歷史記帳紀錄不會被刪除。`, () => {
+            if (type === 'income') {
+              this.incomeCategories = this.incomeCategories.filter(c => c.name !== mainName);
+            } else {
+              this.expenseCategories = this.expenseCategories.filter(c => c.name !== mainName);
+            }
+            this.persistData();
+            this.showToast(`已刪除分類：${mainName}`);
+          }, '確定刪除');
+        },
+        addQuickSubCategory() {
+          const val = (this.quickSubInput || '').trim();
+          if (!val) return;
+          const type = this.txForm.type === 'income' ? 'income' : 'expense';
+          const list = type === 'income' ? this.incomeCategories : this.expenseCategories;
+          const target = list.find(c => c.name === this.txForm.category);
+          if (target) {
+            if (!target.subs.includes(val)) target.subs.push(val);
+            this.txForm.subCategory = val;
+            this.quickSubInput = '';
+            this.persistData();
+            this.showToast(`已新增子分類：${val}`);
+          }
+        },
         addSubCategory(type, mainName) {
           const val = (this.newSubInput[mainName] || '').trim();
           if (!val) return;
