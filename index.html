@@ -63,11 +63,6 @@
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: none;
     }
-    .header-glass {
-      background: rgba(6, 9, 8, 0.78);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-    }
     .glass-card {
       background: rgba(13, 22, 19, 0.78);
       backdrop-filter: blur(16px);
@@ -137,8 +132,8 @@
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
   <div id="app" v-cloak class="min-h-screen flex flex-col pb-24 md:pb-10">
 
-    <!-- ==================== 頂部導覽列 (Desktop & Mobile Header) ==================== -->
-    <header class="sticky top-0 z-30 header-glass border-b border-emerald-500/15 safe-top pb-3">
+    <!-- ==================== 頂部標題列 (非釘選，自然融入主背景最上方) ==================== -->
+    <header class="safe-top pb-2">
       <div class="max-w-6xl mx-auto px-4 flex items-center justify-between gap-2.5">
         <!-- Logo & 標題 -->
         <div class="flex items-center gap-2.5 min-w-0">
@@ -185,7 +180,7 @@
 
           <!-- 隱私遮罩切換 -->
           <button @click="privacyMode = !privacyMode"
-                  class="w-9 h-9 rounded-xl bg-obsidian-850 border border-slate-700/80 hover:border-emerald-500/40 flex items-center justify-center text-base transition cursor-pointer"
+                  class="w-9 h-9 rounded-xl bg-obsidian-850/80 border border-slate-700/80 hover:border-emerald-500/40 flex items-center justify-center text-base transition cursor-pointer"
                   :title="privacyMode ? '關閉隱私遮罩' : '開啟隱私遮罩'">
             {{ privacyMode ? '🙈' : '👁️' }}
           </button>
@@ -201,7 +196,7 @@
     </header>
 
     <!-- ==================== 主內容容器 ==================== -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 space-y-5">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-3 space-y-5">
 
       <!-- =================================================================== -->
       <!-- TAB 1: 📋 明細與月曆 (主畫面) -->
