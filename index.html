@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>LedgerFlow｜極速記帳中樞 v1.2</title>
+  <title>LedgerFlow｜極速記帳中樞 v1.3</title>
 
   <!-- iOS Safari / PWA Web App 優化 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -73,9 +73,9 @@
     .glass-card-hover:hover {
       border-color: rgba(16, 185, 129, 0.35);
     }
-    /* 加大 iPhone 頂部安全留白，完全避開動態島與狀態列下方模糊區 */
+    /* 大幅加寬 iPhone 頂部安全留白 (~127px)，徹底避開 iOS 動態島與頂部漸層模糊區 */
     .safe-top {
-      padding-top: max(calc(env(safe-area-inset-top, 0px) + 2.25rem), 4.75rem) !important;
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 4.25rem), 7.75rem) !important;
     }
     @media (min-width: 768px) {
       .safe-top {
@@ -137,7 +137,7 @@
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
   <div id="app" v-cloak class="min-h-screen flex flex-col pb-24 md:pb-10">
 
-    <!-- ==================== 頂部標題列 (非釘選，自然融入主背景並避開動態島) ==================== -->
+    <!-- ==================== 頂部標題列 (非釘選，自然融入主背景並徹底避開動態島模糊區) ==================== -->
     <header class="safe-top pb-2">
       <div class="max-w-6xl mx-auto px-4 flex items-center justify-between gap-2.5">
         <!-- Logo & 標題 -->
@@ -151,7 +151,7 @@
           <div class="truncate">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-1.5">
               <span>LedgerFlow</span>
-              <span class="hidden sm:inline text-xs font-semibold text-emerald-400/90 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">v1.2</span>
+              <span class="inline-flex text-[10px] sm:text-xs font-semibold text-emerald-400/90 bg-emerald-500/10 border border-emerald-500/25 px-1.5 sm:px-2 py-0.5 rounded-full">v1.3</span>
             </h1>
           </div>
         </div>
@@ -1170,7 +1170,7 @@
 
     <!-- ==================== Toast 通知訊息 ==================== -->
     <div v-if="toast.show"
-         class="fixed top-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-2xl border backdrop-blur-xl transition"
+         class="fixed top-32 md:top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-2xl border backdrop-blur-xl transition"
          :class="toast.type === 'error' ? 'bg-rose-950/90 text-rose-200 border-rose-500/40' : 'bg-emerald-950/90 text-emerald-200 border-emerald-500/40'">
       {{ toast.message }}
     </div>
@@ -2006,7 +2006,7 @@
         // ==================== 本機儲存、JSON / CSV 備份 ====================
         buildPayload() {
           return {
-            version: '1.2',
+            version: '1.3',
             updatedAt: this.updatedAt || Date.now(),
             accounts: this.accounts,
             transactions: this.transactions,
@@ -2052,7 +2052,7 @@
           const blob = new Blob([JSON.stringify(this.buildPayload(), null, 2)], { type: 'application/json' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `ledgerflow_v1_2_backup_${getTodayStr()}.json`;
+          a.download = `ledgerflow_v1_3_backup_${getTodayStr()}.json`;
           a.click();
           this.showToast('已匯出 JSON 備份檔');
         },
@@ -2091,7 +2091,7 @@
           const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `ledgerflow_v1_2_report_${getTodayStr()}.csv`;
+          a.download = `ledgerflow_v1_3_report_${getTodayStr()}.csv`;
           a.click();
           this.showToast('已匯出 Excel CSV 報表');
         },
