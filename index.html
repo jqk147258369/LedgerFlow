@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>LedgerFlow｜極速記帳中樞 v1.3</title>
+  <title>LedgerFlow｜極速記帳中樞 v1.4</title>
 
   <!-- iOS Safari / PWA Web App 優化 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -73,9 +73,9 @@
     .glass-card-hover:hover {
       border-color: rgba(16, 185, 129, 0.35);
     }
-    /* 大幅加寬 iPhone 頂部安全留白 (~127px)，徹底避開 iOS 動態島與頂部漸層模糊區 */
+    /* iPhone 頂部安全留白：較 v1.3 往上縮減約 1 個背景格線 (32px)，剛好避開動態島模糊區又不顯空曠 */
     .safe-top {
-      padding-top: max(calc(env(safe-area-inset-top, 0px) + 4.25rem), 7.75rem) !important;
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 2.25rem), 5.75rem) !important;
     }
     @media (min-width: 768px) {
       .safe-top {
@@ -137,22 +137,24 @@
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
   <div id="app" v-cloak class="min-h-screen flex flex-col pb-24 md:pb-10">
 
-    <!-- ==================== 頂部標題列 (非釘選，自然融入主背景並徹底避開動態島模糊區) ==================== -->
-    <header class="safe-top pb-2">
-      <div class="max-w-6xl mx-auto px-4 flex items-center justify-between gap-2.5">
-        <!-- Logo & 標題 -->
-        <div class="flex items-center gap-2.5 min-w-0">
+    <!-- ==================== 頂部標題列 (非釘選，重新排版確保手機端不擠壓、不裁切) ==================== -->
+    <header class="safe-top pb-1.5">
+      <div class="max-w-6xl mx-auto px-4 flex items-center justify-between gap-2">
+        <!-- Logo & 雙行精緻標題（避免版本號被橫向擠壓裁切） -->
+        <div class="flex items-center gap-2.5 shrink-0">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-sky-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
               <path d="M4 6h16M4 12h11M4 18h8" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"/>
               <circle cx="18" cy="17" r="3" fill="#38bdf8"/>
             </svg>
           </div>
-          <div class="truncate">
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-1.5">
-              <span>LedgerFlow</span>
-              <span class="inline-flex text-[10px] sm:text-xs font-semibold text-emerald-400/90 bg-emerald-500/10 border border-emerald-500/25 px-1.5 sm:px-2 py-0.5 rounded-full">v1.3</span>
+          <div class="leading-tight">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
+              LedgerFlow
             </h1>
+            <p class="text-[10px] font-semibold text-emerald-400/80 tracking-wide mt-0.5">
+              極速記帳 · v1.4
+            </p>
           </div>
         </div>
 
@@ -168,8 +170,8 @@
         </nav>
 
         <!-- 右側快速工具列 -->
-        <div class="flex items-center gap-2 shrink-0">
-          <!-- Gist 同步狀態徽章 (手機與電腦皆顯示) -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Gist 同步狀態徽章 -->
           <button v-if="githubToken" @click="switchTab('settings')"
                   class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition cursor-pointer whitespace-nowrap"
                   :class="{
@@ -185,7 +187,7 @@
 
           <!-- 隱私遮罩切換 -->
           <button @click="privacyMode = !privacyMode"
-                  class="w-9 h-9 rounded-xl bg-obsidian-850/80 border border-slate-700/80 hover:border-emerald-500/40 flex items-center justify-center text-base transition cursor-pointer"
+                  class="w-9 h-9 rounded-xl bg-obsidian-850/80 border border-slate-700/80 hover:border-emerald-500/40 flex items-center justify-center text-base transition cursor-pointer shrink-0"
                   :title="privacyMode ? '關閉隱私遮罩' : '開啟隱私遮罩'">
             {{ privacyMode ? '🙈' : '👁️' }}
           </button>
@@ -201,43 +203,44 @@
     </header>
 
     <!-- ==================== 主內容容器 ==================== -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-3 space-y-5">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-2.5 space-y-4">
 
       <!-- =================================================================== -->
       <!-- TAB 1: 📋 明細與月曆 (主畫面) -->
       <!-- =================================================================== -->
-      <section v-if="activeTab === 'records'" class="space-y-5">
-        <!-- 月份切換器 & 檢視模式切換 -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 glass-card rounded-2xl px-2 py-1.5">
-            <button @click="changeMonth(-1)" class="w-8 h-8 rounded-xl hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer">◀</button>
-            <button @click="resetToCurrentMonth" class="px-3 py-1 text-sm sm:text-base font-extrabold text-white tracking-wide tabular-nums cursor-pointer" title="點擊回到本月">
-              {{ currentYear }}年 {{ String(currentMonth).padStart(2, '0') }}月
+      <section v-if="activeTab === 'records'" class="space-y-4">
+        <!-- 月份切換器 & 檢視模式切換：單列左右對齊，絕不換行跑版 -->
+        <div class="flex items-center justify-between gap-2">
+          <!-- 左側：精巧月份切換器 -->
+          <div class="flex items-center gap-0.5 sm:gap-1.5 glass-card rounded-2xl px-1.5 py-1 shrink-0">
+            <button @click="changeMonth(-1)" class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl hover:bg-white/10 flex items-center justify-center text-xs sm:text-sm text-slate-300 hover:text-white transition cursor-pointer">◀</button>
+            <button @click="resetToCurrentMonth" class="px-1.5 sm:px-2.5 py-1 text-xs sm:text-sm font-extrabold text-white tracking-tight tabular-nums whitespace-nowrap cursor-pointer" title="點擊回到本月">
+              {{ currentYear }}年{{ String(currentMonth).padStart(2, '0') }}月
             </button>
-            <button @click="changeMonth(1)" class="w-8 h-8 rounded-xl hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer">▶</button>
+            <button @click="changeMonth(1)" class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl hover:bg-white/10 flex items-center justify-center text-xs sm:text-sm text-slate-300 hover:text-white transition cursor-pointer">▶</button>
           </div>
 
-          <!-- 雙檢視切換：時間軸 / 月曆 -->
-          <div class="inline-flex glass-card rounded-2xl p-1 text-xs font-bold">
+          <!-- 右側：時間軸 / 月曆 雙檢視切換 -->
+          <div class="inline-flex glass-card rounded-2xl p-1 text-[11px] sm:text-xs font-bold shrink-0">
             <button @click="recordViewMode = 'list'; selectedCalendarDate = ''"
-                    class="px-3 py-1.5 rounded-xl transition cursor-pointer"
+                    class="px-2.5 sm:px-3 py-1.5 rounded-xl transition cursor-pointer whitespace-nowrap"
                     :class="recordViewMode === 'list' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400 hover:text-white'">
               📃 時間軸
             </button>
             <button @click="recordViewMode = 'calendar'"
-                    class="px-3 py-1.5 rounded-xl transition cursor-pointer"
+                    class="px-2.5 sm:px-3 py-1.5 rounded-xl transition cursor-pointer whitespace-nowrap"
                     :class="recordViewMode === 'calendar' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400 hover:text-white'">
               📅 月曆
             </button>
           </div>
         </div>
 
-        <!-- 本月核心 KPI：改為「結餘主卡片 + 支出/收入雙欄」徹底消除手機數字截斷 -->
-        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
+        <!-- 本月核心 KPI：結餘主卡片 + 支出/收入雙欄 + 預算進度 -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5 relative overflow-hidden">
           <div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-emerald-500 via-sky-400 to-teal-400"></div>
 
           <!-- 第一列：本月結餘 Hero 區 -->
-          <div class="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-white/10">
+          <div class="flex items-baseline justify-between gap-2 pb-3 border-b border-white/10">
             <div>
               <p class="text-xs font-bold text-slate-400">本月結餘 <span class="text-[11px] text-slate-500">(NT$)</span></p>
               <p class="amount-hero font-extrabold mt-1 tabular-nums whitespace-nowrap"
@@ -245,7 +248,7 @@
                 {{ monthStats.balance >= 0 ? '+' : '' }}{{ formatMoney(monthStats.balance) }}
               </p>
             </div>
-            <div class="text-right text-[11px] text-slate-400 tabular-nums">
+            <div class="text-right text-[11px] text-slate-400 tabular-nums shrink-0 whitespace-nowrap">
               <span>共 {{ currentMonthTransactions.length }} 筆紀錄</span>
             </div>
           </div>
@@ -267,7 +270,7 @@
           </div>
 
           <!-- 第三列：本月總預算進度條 -->
-          <div class="pt-1 space-y-2.5">
+          <div class="pt-0.5 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="text-xs sm:text-sm font-extrabold text-white">🎯 本月總預算</span>
@@ -286,9 +289,9 @@
                    :style="{ width: Math.min(100, budgetStatus.pct) + '%' }"
                    :class="budgetStatus.pct >= 100 ? 'bg-rose-500' : (budgetStatus.pct >= 80 ? 'bg-amber-400' : 'bg-gradient-to-r from-emerald-500 to-teal-400')"></div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-slate-400 tabular-nums">
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-400 tabular-nums">
               <span class="whitespace-nowrap">本月剩餘 {{ budgetStatus.daysLeft }} 天</span>
-              <span class="whitespace-nowrap">今日平均可用：<strong class="text-sky-300">{{ formatMoney(budgetStatus.dailyAvg) }}</strong> / 天</span>
+              <span class="whitespace-nowrap">今日可用：<strong class="text-sky-300">{{ formatMoney(budgetStatus.dailyAvg) }}</strong> / 天</span>
             </div>
           </div>
         </div>
@@ -301,7 +304,7 @@
           <div class="grid grid-cols-7 gap-1.5">
             <div v-for="(cell, idx) in calendarCells" :key="idx"
                  @click="cell.dateStr && toggleCalendarDate(cell.dateStr)"
-                 class="min-h-[64px] sm:min-h-[76px] rounded-xl p-1.5 flex flex-col justify-between transition border"
+                 class="min-h-[60px] sm:min-h-[76px] rounded-xl p-1.5 flex flex-col justify-between transition border"
                  :class="[
                    !cell.dateStr ? 'bg-transparent border-transparent pointer-events-none' : 'cursor-pointer',
                    cell.dateStr && selectedCalendarDate === cell.dateStr ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.25)]' : (cell.dateStr ? 'bg-obsidian-900/70 border-white/5 hover:border-emerald-500/30' : ''),
@@ -322,25 +325,23 @@
           </div>
         </div>
 
-        <!-- 搜尋與篩選列 -->
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <!-- 搜尋與篩選列：手機版改為「上方搜尋列 + 下方雙欄下拉選單」更緊湊好點 -->
+        <div class="space-y-2 sm:space-y-0 sm:grid sm:grid-cols-12 sm:gap-2.5">
           <div class="sm:col-span-6 relative">
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
             <input type="text" v-model.trim="filterKeyword" placeholder="搜尋備註、分類或 #標籤..."
-                   class="w-full bg-obsidian-900/90 border border-emerald-500/20 focus:border-emerald-400 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition" />
+                   class="w-full bg-obsidian-900/90 border border-emerald-500/20 focus:border-emerald-400 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none transition" />
           </div>
-          <div class="sm:col-span-3">
+          <div class="grid grid-cols-2 gap-2 sm:col-span-6 sm:gap-2.5">
             <select v-model="filterType"
-                    class="w-full bg-obsidian-900/90 border border-emerald-500/20 focus:border-emerald-400 rounded-xl px-3 py-2.5 text-sm text-slate-200 outline-none cursor-pointer">
+                    class="w-full bg-obsidian-900/90 border border-emerald-500/20 focus:border-emerald-400 rounded-xl px-2.5 py-2 text-sm text-slate-200 outline-none cursor-pointer">
               <option value="all">全部類型</option>
               <option value="expense">🔴 支出</option>
               <option value="income">🟢 收入</option>
-              <option value="transfer">🔵 轉帳 / 繳卡費</option>
+              <option value="transfer">🔵 轉帳 / 卡費</option>
             </select>
-          </div>
-          <div class="sm:col-span-3">
             <select v-model="filterAccountId"
-                    class="w-full bg-obsidian-900/90 border border-emerald-500/20 focus:border-emerald-400 rounded-xl px-3 py-2.5 text-sm text-slate-200 outline-none cursor-pointer">
+                    class="w-full bg-obsidian-900/90 border border-emerald-500/20 focus:border-emerald-400 rounded-xl px-2.5 py-2 text-sm text-slate-200 outline-none cursor-pointer">
               <option value="all">全部帳戶</option>
               <option v-for="acc in accounts" :key="acc.id" :value="acc.id">{{ acc.icon }} {{ acc.name }}</option>
             </select>
@@ -354,7 +355,7 @@
           <button @click="openTxModal()" class="px-4 py-2 rounded-xl bg-emerald-500 text-obsidian-950 font-extrabold text-sm cursor-pointer">＋ 立即記一筆</button>
         </div>
 
-        <div v-else class="space-y-4">
+        <div v-else class="space-y-3.5">
           <div v-for="group in groupedTransactions" :key="group.date" class="glass-card rounded-2xl overflow-hidden">
             <!-- 日期標頭 -->
             <div class="px-4 py-2.5 bg-white/[0.03] border-b border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
@@ -422,9 +423,9 @@
       <!-- =================================================================== -->
       <!-- TAB 2: 💳 帳戶與信用卡管理 -->
       <!-- =================================================================== -->
-      <section v-if="activeTab === 'accounts'" class="space-y-5">
-        <!-- 頂部淨值總覽：改為「淨資產主卡片 + 資產/負債雙欄」徹底防截斷 -->
-        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
+      <section v-if="activeTab === 'accounts'" class="space-y-4">
+        <!-- 頂部淨值總覽：淨資產主卡片 + 資產/負債雙欄 -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5 relative overflow-hidden">
           <div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-emerald-500 to-sky-400"></div>
           <div class="pb-3 border-b border-white/10">
             <p class="text-xs font-bold text-slate-400">淨資產總額 (資產 - 負債) <span class="text-[11px] text-slate-500">(NT$)</span></p>
@@ -538,37 +539,37 @@
       <!-- =================================================================== -->
       <!-- TAB 3: 📊 統計報表與預算管理 -->
       <!-- =================================================================== -->
-      <section v-if="activeTab === 'reports'" class="space-y-5">
-        <!-- 報表控制列 -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <div class="inline-flex glass-card rounded-2xl p-1 text-xs font-bold">
-              <button @click="reportPeriod = 'month'" class="px-3 py-1.5 rounded-xl transition cursor-pointer"
+      <section v-if="activeTab === 'reports'" class="space-y-4">
+        <!-- 報表控制列：整齊雙區塊對齊 -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div class="flex items-center justify-between sm:justify-start gap-2">
+            <div class="inline-flex glass-card rounded-2xl p-1 text-[11px] sm:text-xs font-bold">
+              <button @click="reportPeriod = 'month'" class="px-2.5 sm:px-3 py-1.5 rounded-xl transition cursor-pointer whitespace-nowrap"
                       :class="reportPeriod === 'month' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400 hover:text-white'">
                 {{ currentYear }}/{{ String(currentMonth).padStart(2,'0') }} 月報
               </button>
-              <button @click="reportPeriod = 'year'" class="px-3 py-1.5 rounded-xl transition cursor-pointer"
+              <button @click="reportPeriod = 'year'" class="px-2.5 sm:px-3 py-1.5 rounded-xl transition cursor-pointer whitespace-nowrap"
                       :class="reportPeriod === 'year' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400 hover:text-white'">
                 {{ currentYear }} 年報
               </button>
             </div>
-            <div class="inline-flex glass-card rounded-2xl p-1 text-xs font-bold">
-              <button @click="reportType = 'expense'" class="px-3 py-1.5 rounded-xl transition cursor-pointer"
-                      :class="reportType === 'expense' ? 'bg-rose-500 text-white' : 'text-slate-400 hover:text-white'">支出分析</button>
-              <button @click="reportType = 'income'" class="px-3 py-1.5 rounded-xl transition cursor-pointer"
-                      :class="reportType === 'income' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400 hover:text-white'">收入分析</button>
+            <div class="inline-flex glass-card rounded-2xl p-1 text-[11px] sm:text-xs font-bold">
+              <button @click="reportType = 'expense'" class="px-2.5 sm:px-3 py-1.5 rounded-xl transition cursor-pointer whitespace-nowrap"
+                      :class="reportType === 'expense' ? 'bg-rose-500 text-white' : 'text-slate-400 hover:text-white'">支出</button>
+              <button @click="reportType = 'income'" class="px-2.5 sm:px-3 py-1.5 rounded-xl transition cursor-pointer whitespace-nowrap"
+                      :class="reportType === 'income' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400 hover:text-white'">收入</button>
             </div>
           </div>
-          <div class="text-sm font-extrabold tabular-nums text-slate-300">
-            區間總計：
-            <span :class="reportType === 'expense' ? 'text-rose-400' : 'text-emerald-400'">
+          <div class="glass-card rounded-xl px-3.5 py-2 flex items-center justify-between sm:gap-2 text-xs sm:text-sm font-extrabold tabular-nums text-slate-300">
+            <span>區間總計</span>
+            <span class="whitespace-nowrap" :class="reportType === 'expense' ? 'text-rose-400' : 'text-emerald-400'">
               {{ formatMoney(reportCategoryRanking.total) }}
             </span>
           </div>
         </div>
 
         <!-- 1. 分類佔比甜甜圈圖 + 排行榜 -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col">
             <h3 class="text-sm font-extrabold text-white mb-3">🍩 分類佔比分析</h3>
             <div class="h-64 relative flex items-center justify-center">
@@ -621,7 +622,7 @@
         </div>
 
         <!-- 2. 近 6 個月趨勢 & 當月每日消費趨勢 -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="glass-card rounded-2xl p-5">
             <h3 class="text-sm font-extrabold text-white mb-3">📈 近 6 個月收支與結餘趨勢</h3>
             <div class="h-60 relative">
@@ -681,7 +682,7 @@
               <p class="text-xs text-slate-400 mt-0.5">每月固定薪資、房租、訂閱或信貸，點擊即可一鍵入帳</p>
             </div>
             <button @click="openRecurringModal()"
-                    class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold cursor-pointer">
+                    class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold shrink-0 cursor-pointer">
               ＋ 新增固定項目
             </button>
           </div>
@@ -692,7 +693,7 @@
                  class="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-white/5 text-slate-300 tabular-nums">每月 {{ item.day }} 號</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-white/5 text-slate-300 tabular-nums shrink-0">每月 {{ item.day }} 號</span>
                   <span class="text-sm font-extrabold text-white truncate">{{ item.name }}</span>
                 </div>
                 <p class="text-[11px] text-slate-400 mt-1 truncate">
@@ -700,7 +701,7 @@
                 </p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span class="text-sm font-extrabold tabular-nums" :class="item.type === 'income' ? 'text-emerald-400' : 'text-rose-400'">
+                <span class="text-sm font-extrabold tabular-nums whitespace-nowrap" :class="item.type === 'income' ? 'text-emerald-400' : 'text-rose-400'">
                   {{ item.type === 'income' ? '+' : '-' }}{{ formatMoney(item.amount) }}
                 </span>
                 <button @click="postRecurringItem(item)"
@@ -717,7 +718,7 @@
       <!-- =================================================================== -->
       <!-- TAB 4: ⚙️ 設定、分類、備份與 GitHub Private Gist 同步 -->
       <!-- =================================================================== -->
-      <section v-if="activeTab === 'settings'" class="space-y-5">
+      <section v-if="activeTab === 'settings'" class="space-y-4">
         <!-- 1. GitHub Private Gist 自動覆蓋同步 -->
         <div class="glass-card rounded-2xl p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1170,7 +1171,7 @@
 
     <!-- ==================== Toast 通知訊息 ==================== -->
     <div v-if="toast.show"
-         class="fixed top-32 md:top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-2xl border backdrop-blur-xl transition"
+         class="fixed top-24 md:top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-2xl border backdrop-blur-xl transition whitespace-nowrap"
          :class="toast.type === 'error' ? 'bg-rose-950/90 text-rose-200 border-rose-500/40' : 'bg-emerald-950/90 text-emerald-200 border-emerald-500/40'">
       {{ toast.message }}
     </div>
@@ -2006,7 +2007,7 @@
         // ==================== 本機儲存、JSON / CSV 備份 ====================
         buildPayload() {
           return {
-            version: '1.3',
+            version: '1.4',
             updatedAt: this.updatedAt || Date.now(),
             accounts: this.accounts,
             transactions: this.transactions,
@@ -2052,7 +2053,7 @@
           const blob = new Blob([JSON.stringify(this.buildPayload(), null, 2)], { type: 'application/json' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `ledgerflow_v1_3_backup_${getTodayStr()}.json`;
+          a.download = `ledgerflow_v1_4_backup_${getTodayStr()}.json`;
           a.click();
           this.showToast('已匯出 JSON 備份檔');
         },
@@ -2091,7 +2092,7 @@
           const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `ledgerflow_v1_3_report_${getTodayStr()}.csv`;
+          a.download = `ledgerflow_v1_4_report_${getTodayStr()}.csv`;
           a.click();
           this.showToast('已匯出 Excel CSV 報表');
         },
