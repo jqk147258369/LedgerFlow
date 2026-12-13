@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>LedgerFlow｜極速記帳中樞 v1.5</title>
+  <title>LedgerFlow｜極速記帳中樞 v1.6</title>
 
   <!-- iOS Safari / PWA Web App 優化 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -77,24 +77,24 @@
     .safe-top {
       padding-top: max(calc(env(safe-area-inset-top, 0px) + 2.25rem), 5.75rem) !important;
     }
-    /* 全站所有彈窗統一頂部安全遮罩邊界：確保任何彈窗在手機上都不會頂進上方模糊區 */
+    /* 全站所有彈窗統一強制頂部安全留白：加上 !important 徹底防止被 Tailwind 樣式覆蓋 */
     .modal-safe-wrap {
-      padding-top: max(calc(env(safe-area-inset-top, 0px) + 2.25rem), 5.75rem);
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 2.25rem), 5.75rem) !important;
     }
     .toast-safe-top {
-      top: max(calc(env(safe-area-inset-top, 0px) + 2.25rem), 5.75rem);
+      top: max(calc(env(safe-area-inset-top, 0px) + 2.25rem), 5.75rem) !important;
     }
     @media (min-width: 768px) {
       .safe-top {
         padding-top: 1.25rem !important;
       }
       .toast-safe-top {
-        top: 5rem;
+        top: 5rem !important;
       }
     }
     @media (min-width: 640px) {
       .modal-safe-wrap {
-        padding-top: 1rem;
+        padding-top: 1.5rem !important;
       }
     }
     .safe-bottom {
@@ -177,7 +177,7 @@
               LedgerFlow
             </h1>
             <p class="text-[10px] font-semibold text-emerald-400/80 tracking-wide mt-0.5">
-              極速記帳 · v1.5
+              極速記帳 · v1.6
             </p>
           </div>
         </div>
@@ -784,7 +784,7 @@
           </div>
         </div>
 
-        <!-- 2. 自訂分類與子分類管理 (修復結構獨立與手機版排版) -->
+        <!-- 2. 自訂分類與子分類管理 -->
         <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <h3 class="text-base font-extrabold text-white">🏷️ 自訂分類與子分類管理</h3>
@@ -886,9 +886,9 @@
     </nav>
 
     <!-- ========================================================================= -->
-    <!-- MODAL 1: ⚡ MOZE 風格極速記帳彈窗 (套用 modal-safe-wrap 絕不頂進上方模糊區) -->
+    <!-- MODAL 1: ⚡ MOZE 風格極速記帳彈窗 (移除 p-0 改用 px-0 pb-0 + 強制 modal-safe-wrap) -->
     <!-- ========================================================================= -->
-    <div v-if="txModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 modal-safe-wrap" @click.self="txModal.show = false">
+    <div v-if="txModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center px-0 pb-0 sm:px-4 sm:pb-4 modal-safe-wrap" @click.self="txModal.show = false">
       <div class="w-full sm:max-w-lg bg-[#0b1310] border border-emerald-500/25 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-full flex flex-col overflow-hidden">
         <!-- 頂部：四種交易類型切換 + 關閉 -->
         <div class="px-4 pt-3.5 pb-2.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
@@ -938,7 +938,7 @@
                 ＋ 新增分類
               </button>
             </div>
-            <!-- 子分類（含完整寬度的快速新增框，不再被截字） -->
+            <!-- 子分類 -->
             <div class="flex flex-wrap gap-1.5 items-center">
               <button v-for="sub in activeSubCategories" :key="sub"
                       @click="txForm.subCategory = sub"
@@ -951,7 +951,7 @@
             </div>
           </div>
 
-          <!-- 日期與時間（獨立一列，採用 1.35fr : 1fr 比例與 min-w-0 徹底防重疊） -->
+          <!-- 日期與時間 -->
           <div class="grid grid-cols-[1.35fr_1fr] gap-2.5">
             <div class="min-w-0">
               <label class="text-[11px] font-bold text-slate-400 block mb-1">日期</label>
@@ -959,13 +959,13 @@
                      class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400" />
             </div>
             <div class="min-w-0">
-              <label class="text-[11px] font-bold text-slate-400 block mb-1">時間（補記可改）</label>
+              <label class="text-[11px] font-bold text-slate-400 block mb-1">時間</label>
               <input type="time" v-model="txForm.time"
                      class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400" />
             </div>
           </div>
 
-          <!-- 帳戶選擇（支出 / 收入獨立滿寬，絕不與日期重疊） -->
+          <!-- 帳戶選擇 -->
           <div v-if="txForm.type === 'expense' || txForm.type === 'income'" class="min-w-0">
             <label class="text-[11px] font-bold text-slate-400 block mb-1">帳戶</label>
             <select v-model="txForm.accountId"
@@ -1063,9 +1063,9 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- MODAL 2: 💳 新增 / 編輯帳戶彈窗 (套用 modal-safe-wrap) -->
+    <!-- MODAL 2: 💳 新增 / 編輯帳戶彈窗 -->
     <!-- ========================================================================= -->
-    <div v-if="accModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 modal-safe-wrap" @click.self="accModal.show = false">
+    <div v-if="accModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center px-0 pb-0 sm:px-4 sm:pb-4 modal-safe-wrap" @click.self="accModal.show = false">
       <div class="w-full sm:max-w-md glass-card rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-full overflow-y-auto safe-bottom">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-extrabold text-white">{{ accModal.editingId ? '編輯帳戶' : '新增帳戶 / 信用卡' }}</h3>
@@ -1167,9 +1167,9 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- MODAL 3: 🔁 新增固定收支彈窗 (套用 modal-safe-wrap) -->
+    <!-- MODAL 3: 🔁 新增固定收支彈窗 -->
     <!-- ========================================================================= -->
-    <div v-if="recModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 modal-safe-wrap" @click.self="recModal.show = false">
+    <div v-if="recModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center px-0 pb-0 sm:px-4 sm:pb-4 modal-safe-wrap" @click.self="recModal.show = false">
       <div class="w-full sm:max-w-md glass-card rounded-t-3xl sm:rounded-3xl p-5 space-y-4 text-xs max-h-full overflow-y-auto safe-bottom">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-extrabold text-white">新增固定收支項目</h3>
@@ -1227,9 +1227,9 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- MODAL 4: 🏷️ 新增主分類彈窗 (套用 modal-safe-wrap) -->
+    <!-- MODAL 4: 🏷️ 新增主分類彈窗 -->
     <!-- ========================================================================= -->
-    <div v-if="catModal.show" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 modal-safe-wrap" @click.self="catModal.show = false">
+    <div v-if="catModal.show" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center px-0 pb-0 sm:px-4 sm:pb-4 modal-safe-wrap" @click.self="catModal.show = false">
       <div class="w-full sm:max-w-md glass-card rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-full overflow-y-auto safe-bottom">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-extrabold text-white">
@@ -1293,9 +1293,9 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- MODAL 5: 自訂確認對話框 (套用 modal-safe-wrap) -->
+    <!-- MODAL 5: 自訂確認對話框 -->
     <!-- ========================================================================= -->
-    <div v-if="confirmModal.show" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 modal-safe-wrap">
+    <div v-if="confirmModal.show" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center px-4 pb-4 modal-safe-wrap">
       <div class="w-full max-w-sm glass-card rounded-3xl p-5 space-y-4">
         <h3 class="text-base font-extrabold text-white">{{ confirmModal.title }}</h3>
         <p class="text-xs text-slate-300 leading-relaxed">{{ confirmModal.message }}</p>
@@ -2261,7 +2261,7 @@
         // ==================== 本機儲存、JSON / CSV 備份 ====================
         buildPayload() {
           return {
-            version: '1.5',
+            version: '1.6',
             updatedAt: this.updatedAt || Date.now(),
             accounts: this.accounts,
             transactions: this.transactions,
@@ -2306,7 +2306,7 @@
           const blob = new Blob([JSON.stringify(this.buildPayload(), null, 2)], { type: 'application/json' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `ledgerflow_v1_5_backup_${getTodayStr()}.json`;
+          a.download = `ledgerflow_v1_6_backup_${getTodayStr()}.json`;
           a.click();
           this.showToast('已匯出 JSON 備份檔');
         },
@@ -2346,7 +2346,7 @@
           const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `ledgerflow_v1_5_report_${getTodayStr()}.csv`;
+          a.download = `ledgerflow_v1_6_report_${getTodayStr()}.csv`;
           a.click();
           this.showToast('已匯出 Excel CSV 報表');
         },
