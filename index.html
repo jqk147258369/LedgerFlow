@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>LedgerFlow｜極速記帳中樞 v1.6</title>
+  <title>LedgerFlow｜極速記帳中樞 v1.7</title>
 
   <!-- iOS Safari / PWA Web App 優化 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -177,7 +177,7 @@
               LedgerFlow
             </h1>
             <p class="text-[10px] font-semibold text-emerald-400/80 tracking-wide mt-0.5">
-              極速記帳 · v1.6
+              極速記帳 · v1.7
             </p>
           </div>
         </div>
@@ -195,17 +195,19 @@
 
         <!-- 右側快速工具列 -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <!-- Gist 同步狀態徽章 -->
-          <button v-if="githubToken" @click="switchTab('settings')"
-                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition cursor-pointer whitespace-nowrap"
+          <!-- Gist 一鍵即時上傳狀態徽章 (點擊直接強制立即上傳覆蓋 Gist) -->
+          <button v-if="githubToken" @click="pushToGist(false)" :disabled="gistSyncState === 'syncing'"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition active:scale-95 cursor-pointer whitespace-nowrap"
                   :class="{
-                    'bg-emerald-500/10 text-emerald-300 border-emerald-500/30': gistSyncState === 'synced' || gistSyncState === 'idle',
-                    'bg-sky-500/10 text-sky-300 border-sky-500/30 animate-pulse': gistSyncState === 'syncing',
-                    'bg-rose-500/10 text-rose-300 border-rose-500/30': gistSyncState === 'error'
+                    'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30': gistSyncState === 'synced' || gistSyncState === 'idle',
+                    'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-400/40 animate-pulse': gistSyncState === 'pending',
+                    'bg-sky-500/15 text-sky-300 border-sky-400/40 animate-pulse': gistSyncState === 'syncing',
+                    'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/40': gistSyncState === 'error'
                   }"
-                  :title="gistLastSyncTime ? '最近同步：' + gistLastSyncTime : 'GitHub Gist 同步'">
-            <span v-if="gistSyncState === 'syncing'">🔄 同步中</span>
-            <span v-else-if="gistSyncState === 'error'">⚠️ 異常</span>
+                  :title="gistLastSyncTime ? '點擊立即強制上傳｜最近同步：' + gistLastSyncTime : '點擊立即強制上傳覆蓋 Gist'">
+            <span v-if="gistSyncState === 'pending'">⏳ 準備上傳</span>
+            <span v-else-if="gistSyncState === 'syncing'">🔄 同步中</span>
+            <span v-else-if="gistSyncState === 'error'">⚠️ 重試上傳</span>
             <span v-else>🐙 已同步</span>
           </button>
 
@@ -358,7 +360,7 @@
                 <option value="all">全部類型</option>
                 <option value="expense">🔴 支出</option>
                 <option value="income">🟢 收入</option>
-                <option value="transfer">🔵 轉帳 / 卡費</option>
+                <option value="transfer">🔵 轉帳 / 繳費還貸</option>
               </select>
             </div>
             <div class="min-w-0">
@@ -436,7 +438,7 @@
                        }">
                     {{ tx.type === 'expense' ? '-' : (tx.type === 'income' ? '+' : '') }}{{ formatMoney(tx.amount) }}
                   </div>
-                  <div v-if="tx.fee > 0" class="text-[10px] text-slate-500">手續費 {{ formatMoney(tx.fee) }}</div>
+                  <div v-if="tx.fee > 0" class="text-[10px] text-slate-500">手續費/息 {{ formatMoney(tx.fee) }}</div>
                 </div>
               </div>
             </div>
@@ -445,7 +447,7 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 2: 💳 帳戶與信用卡管理 -->
+      <!-- TAB 2: 💳 帳戶、證券戶、信用卡與信貸/質押借貸管理 -->
       <!-- =================================================================== -->
       <section v-if="activeTab === 'accounts'" class="space-y-4">
         <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5 relative overflow-hidden">
@@ -456,11 +458,11 @@
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div class="bg-obsidian-950/70 rounded-xl p-3 sm:p-4 border border-emerald-500/20">
-              <p class="text-xs font-bold text-slate-400">總資產</p>
+              <p class="text-xs font-bold text-slate-400">總資產 (含證券戶)</p>
               <p class="amount-sub font-extrabold text-emerald-400 mt-1 tabular-nums whitespace-nowrap">{{ formatMoney(accountSummary.totalAssets) }}</p>
             </div>
             <div class="bg-obsidian-950/70 rounded-xl p-3 sm:p-4 border border-rose-500/20">
-              <p class="text-xs font-bold text-slate-400">總負債 / 卡費</p>
+              <p class="text-xs font-bold text-slate-400">總負債 (卡費/貸款)</p>
               <p class="amount-sub font-extrabold text-rose-400 mt-1 tabular-nums whitespace-nowrap">{{ formatMoney(accountSummary.totalDebt) }}</p>
             </div>
           </div>
@@ -470,16 +472,19 @@
           <h2 class="text-base font-extrabold text-white">帳戶總覽</h2>
           <button @click="openAccountModal()"
                   class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition cursor-pointer">
-            ＋ 新增帳戶 / 信用卡
+            ＋ 新增帳戶 / 負債
           </button>
         </div>
 
         <div v-for="grp in accountGroups" :key="grp.type" class="space-y-3">
           <div class="flex items-center justify-between text-xs font-bold text-slate-400 px-1">
             <span>{{ grp.label }} ({{ grp.items.length }})</span>
-            <span class="tabular-nums whitespace-nowrap">{{ formatMoney(grp.subtotal) }}</span>
+            <span class="tabular-nums whitespace-nowrap" :class="grp.isDebt ? 'text-rose-400' : ''">
+              {{ grp.isDebt && grp.subtotal > 0 ? '-' : '' }}{{ formatMoney(grp.subtotal) }}
+            </span>
           </div>
 
+          <!-- 信用卡專屬卡片 -->
           <div v-if="grp.type === 'credit'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div v-for="acc in grp.items" :key="acc.id"
                  class="glass-card glass-card-hover rounded-2xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
@@ -532,12 +537,69 @@
             </div>
           </div>
 
+          <!-- 信貸 / 質押借貸專屬卡片 -->
+          <div v-else-if="grp.type === 'loan'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div v-for="acc in grp.items" :key="acc.id"
+                 class="glass-card glass-card-hover rounded-2xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-xl shrink-0">
+                    {{ acc.icon }}
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-base font-extrabold text-white truncate">{{ acc.name }}</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5 truncate">
+                      <span v-if="acc.interestRate > 0">利率 {{ acc.interestRate }}%</span>
+                      <span v-if="acc.interestRate > 0 && acc.dueDay"> ｜ </span>
+                      <span v-if="acc.dueDay">每月 {{ acc.dueDay }} 日還款</span>
+                      <span v-if="!acc.interestRate && !acc.dueDay">{{ acc.loanNote || '負債借款帳戶' }}</span>
+                    </p>
+                  </div>
+                </div>
+                <button @click="openAccountModal(acc)" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-white/10 shrink-0 cursor-pointer">編輯</button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 tabular-nums">
+                <div class="bg-obsidian-950/70 rounded-xl p-2.5 border border-rose-500/20">
+                  <p class="text-[11px] text-slate-400">剩餘欠款本金</p>
+                  <p class="text-base sm:text-lg font-extrabold mt-0.5 whitespace-nowrap" :class="acc.unpaid > 0 ? 'text-rose-400' : 'text-emerald-400'">
+                    {{ formatMoney(acc.unpaid) }}
+                  </p>
+                </div>
+                <div class="bg-obsidian-950/70 rounded-xl p-2.5 border border-white/5">
+                  <p class="text-[11px] text-slate-400">初始借款金額</p>
+                  <p class="text-base sm:text-lg font-extrabold text-slate-200 mt-0.5 whitespace-nowrap">
+                    {{ formatMoney(Math.abs(acc.initialBalance || 0)) }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="w-full h-2 bg-obsidian-950 rounded-full overflow-hidden border border-white/5">
+                  <div class="h-full rounded-full transition-all bg-gradient-to-r from-emerald-500 to-teal-400"
+                       :style="{ width: Math.min(100, Math.abs(acc.initialBalance) > 0 ? Math.max(0, (1 - acc.unpaid / Math.abs(acc.initialBalance)) * 100) : 0) + '%' }"></div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                  <span class="text-[11px] text-slate-400 tabular-nums truncate">
+                    {{ acc.loanNote ? acc.loanNote : ('已償還 ' + (Math.abs(acc.initialBalance) > 0 ? Math.max(0, (1 - acc.unpaid / Math.abs(acc.initialBalance)) * 100).toFixed(1) : '0.0') + '%') }}
+                  </span>
+                  <button @click="quickPayLoan(acc)"
+                          class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 text-xs font-extrabold transition shrink-0 cursor-pointer">
+                    💸 一鍵還款
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 一般資產帳戶與證券戶卡片 -->
           <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div v-for="acc in grp.items" :key="acc.id"
                  @click="openAccountModal(acc)"
                  class="glass-card glass-card-hover rounded-2xl p-4 flex items-center justify-between gap-3 cursor-pointer transition">
               <div class="flex items-center gap-3 min-w-0 flex-1">
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-lg shrink-0">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 border"
+                     :class="acc.type === 'investment' ? 'bg-indigo-500/15 border-indigo-400/30' : 'bg-emerald-500/10 border-emerald-500/25'">
                   {{ acc.icon }}
                 </div>
                 <div class="min-w-0">
@@ -546,7 +608,7 @@
                 </div>
               </div>
               <div class="text-right tabular-nums shrink-0 whitespace-nowrap">
-                <p class="text-lg sm:text-xl font-extrabold" :class="acc.currentBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'">
+                <p class="text-lg sm:text-xl font-extrabold" :class="acc.currentBalance >= 0 ? (acc.type === 'investment' ? 'text-sky-300' : 'text-emerald-400') : 'text-rose-400'">
                   {{ formatMoney(acc.currentBalance) }}
                 </p>
               </div>
@@ -729,23 +791,23 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 4: ⚙️ 設定、分類、備份與 GitHub Private Gist 同步 -->
+      <!-- TAB 4: ⚙️ 設定、分類、備份與 GitHub Private Gist 即時同步 -->
       <!-- =================================================================== -->
       <section v-if="activeTab === 'settings'" class="space-y-4">
-        <!-- 1. GitHub Private Gist 自動覆蓋同步 -->
+        <!-- 1. GitHub Private Gist 即時自動覆蓋同步 -->
         <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
               <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-                <span>🐙 GitHub Private Gist 跨裝置自動同步</span>
+                <span>🐙 GitHub Private Gist 極速即時同步</span>
               </h3>
               <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                使用獨立雲端檔名 <code class="text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded">moze_ledger_latest_backup.json</code>，與 AssetDesk 互不干擾，可共用同一組 <code class="text-sky-300">gist</code> 權限 Token。
+                獨立雲端檔名 <code class="text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded">moze_ledger_latest_backup.json</code>，支援 <strong class="text-emerald-300">0.8 秒極速自動覆蓋</strong>、關閉 App 背景續傳（keepalive）與右上角一鍵強制上傳。
               </p>
             </div>
             <label class="inline-flex items-center gap-2 bg-obsidian-950 px-3 py-1.5 rounded-xl border border-emerald-500/25 text-xs font-bold text-slate-200 cursor-pointer shrink-0">
               <input type="checkbox" v-model="gistAutoSync" @change="saveGistConfig" class="rounded accent-emerald-500" />
-              <span>修改 2.5 秒後自動覆蓋</span>
+              <span>修改 0.8 秒後即時自動覆蓋</span>
             </label>
           </div>
 
@@ -886,7 +948,7 @@
     </nav>
 
     <!-- ========================================================================= -->
-    <!-- MODAL 1: ⚡ MOZE 風格極速記帳彈窗 (移除 p-0 改用 px-0 pb-0 + 強制 modal-safe-wrap) -->
+    <!-- MODAL 1: ⚡ MOZE 風格極速記帳彈窗 -->
     <!-- ========================================================================= -->
     <div v-if="txModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center px-0 pb-0 sm:px-4 sm:pb-4 modal-safe-wrap" @click.self="txModal.show = false">
       <div class="w-full sm:max-w-lg bg-[#0b1310] border border-emerald-500/25 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-full flex flex-col overflow-hidden">
@@ -899,8 +961,8 @@
                     :class="txForm.type === 'income' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400'">收入</button>
             <button @click="setTxType('transfer')" class="py-1.5 rounded-lg transition cursor-pointer"
                     :class="txForm.type === 'transfer' ? 'bg-sky-500 text-obsidian-950' : 'text-slate-400'">轉帳</button>
-            <button @click="setTxType('card_payment')" class="py-1.5 rounded-lg transition cursor-pointer"
-                    :class="txForm.type === 'card_payment' ? 'bg-sky-400 text-obsidian-950' : 'text-slate-400'">繳卡費</button>
+            <button @click="setTxType('card_payment')" class="py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap"
+                    :class="txForm.type === 'card_payment' ? 'bg-sky-400 text-obsidian-950' : 'text-slate-400'">繳費/還貸</button>
           </div>
           <button @click="txModal.show = false" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center shrink-0 cursor-pointer">✕</button>
         </div>
@@ -924,7 +986,6 @@
 
           <!-- 兩層分類選擇 (僅支出 / 收入) -->
           <div v-if="txForm.type === 'expense' || txForm.type === 'income'" class="space-y-2">
-            <!-- 主分類：自動換行顯示 -->
             <div class="flex flex-wrap gap-1.5">
               <button v-for="cat in activeCategoryList" :key="cat.name"
                       @click="selectMainCategory(cat)"
@@ -938,7 +999,6 @@
                 ＋ 新增分類
               </button>
             </div>
-            <!-- 子分類 -->
             <div class="flex flex-wrap gap-1.5 items-center">
               <button v-for="sub in activeSubCategories" :key="sub"
                       @click="txForm.subCategory = sub"
@@ -974,30 +1034,32 @@
             </select>
           </div>
 
-          <!-- 轉帳 / 繳卡費：轉出帳戶 / 轉入帳戶 / 手續費 -->
+          <!-- 轉帳 / 繳費還貸：轉出帳戶 / 轉入帳戶 / 手續費與利息 -->
           <div v-else class="space-y-2.5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="min-w-0">
-                <label class="text-[11px] font-bold text-slate-400 block mb-1">轉出帳戶</label>
+                <label class="text-[11px] font-bold text-slate-400 block mb-1">
+                  {{ txForm.type === 'card_payment' ? '付款帳戶' : '轉出帳戶' }}
+                </label>
                 <select v-model="txForm.accountId"
                         class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400">
-                  <option v-for="acc in nonCreditAccounts" :key="acc.id" :value="acc.id">{{ acc.icon }} {{ acc.name }}</option>
+                  <option v-for="acc in (txForm.type === 'card_payment' ? assetAccounts : accounts)" :key="acc.id" :value="acc.id">{{ acc.icon }} {{ acc.name }}</option>
                 </select>
               </div>
               <div class="min-w-0">
                 <label class="text-[11px] font-bold text-slate-400 block mb-1">
-                  {{ txForm.type === 'card_payment' ? '繳款信用卡' : '轉入帳戶' }}
+                  {{ txForm.type === 'card_payment' ? '繳款信用卡 / 還款貸款' : '轉入帳戶' }}
                 </label>
                 <select v-model="txForm.toAccountId"
                         class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400">
-                  <option v-for="acc in (txForm.type === 'card_payment' ? creditAccounts : accounts)" :key="acc.id" :value="acc.id">
+                  <option v-for="acc in (txForm.type === 'card_payment' ? liabilityAccounts : accounts)" :key="acc.id" :value="acc.id">
                     {{ acc.icon }} {{ acc.name }}
                   </option>
                 </select>
               </div>
             </div>
             <div class="min-w-0">
-              <label class="text-[11px] font-bold text-slate-400 block mb-1">手續費 (選填)</label>
+              <label class="text-[11px] font-bold text-slate-400 block mb-1">手續費 / 利息（選填，自動計入本月支出）</label>
               <input type="number" v-model.number="txForm.fee" placeholder="0"
                      class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white tabular-nums outline-none focus:border-emerald-400" />
             </div>
@@ -1005,7 +1067,7 @@
 
           <!-- 備註 -->
           <div>
-            <input type="text" v-model.trim="txForm.note" placeholder="寫點備註（如：星巴克拿鐵、12月卡費）..."
+            <input type="text" v-model.trim="txForm.note" placeholder="寫點備註（如：星巴克拿鐵、12月卡費、信貸還款）..."
                    class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-400" />
           </div>
 
@@ -1063,12 +1125,12 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- MODAL 2: 💳 新增 / 編輯帳戶彈窗 -->
+    <!-- MODAL 2: 💳 新增 / 編輯帳戶彈窗 (支援證券戶與信貸/質押借貸) -->
     <!-- ========================================================================= -->
     <div v-if="accModal.show" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center px-0 pb-0 sm:px-4 sm:pb-4 modal-safe-wrap" @click.self="accModal.show = false">
       <div class="w-full sm:max-w-md glass-card rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-full overflow-y-auto safe-bottom">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-white">{{ accModal.editingId ? '編輯帳戶' : '新增帳戶 / 信用卡' }}</h3>
+          <h3 class="text-base font-extrabold text-white">{{ accModal.editingId ? '編輯帳戶' : '新增帳戶 / 證券戶 / 負債' }}</h3>
           <button @click="accModal.show = false" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer">✕</button>
         </div>
         <div class="space-y-3.5 text-xs">
@@ -1078,7 +1140,7 @@
             </div>
             <div class="flex-1 min-w-0">
               <label class="font-bold text-slate-400 block mb-1">帳戶名稱</label>
-              <input type="text" v-model.trim="accForm.name" placeholder="例如：台新 Richart、國泰 CUBE"
+              <input type="text" v-model.trim="accForm.name" placeholder="例如：元大證券、國泰 CUBE、0050 質押"
                      class="w-full bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
             </div>
           </div>
@@ -1090,18 +1152,23 @@
                 <option value="cash">💵 現金</option>
                 <option value="bank">🏦 銀行帳戶</option>
                 <option value="ewallet">📱 電子支付</option>
+                <option value="investment">📈 證券戶 / 投資帳戶</option>
                 <option value="credit">💳 信用卡</option>
+                <option value="loan">🏛️ 信貸 / 質押借貸</option>
               </select>
             </div>
             <div class="min-w-0">
               <label class="font-bold text-slate-400 block mb-1 truncate">
-                {{ accForm.type === 'credit' ? '初始未繳金額' : '初始餘額 (TWD)' }}
+                <span v-if="accForm.type === 'credit'">初始未繳金額</span>
+                <span v-else-if="accForm.type === 'loan'">借款本金 (填正數)</span>
+                <span v-else>初始餘額 (TWD)</span>
               </label>
               <input type="number" v-model.number="accForm.initialBalance"
                      class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-2.5 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
             </div>
           </div>
 
+          <!-- 信用卡專屬欄位 -->
           <div v-if="accForm.type === 'credit'" class="grid grid-cols-3 gap-2">
             <div class="min-w-0">
               <label class="font-bold text-slate-400 block mb-1">信用額度</label>
@@ -1117,6 +1184,27 @@
               <label class="font-bold text-slate-400 block mb-1">繳款日</label>
               <input type="number" min="1" max="31" v-model.number="accForm.dueDay"
                      class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-2.5 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
+            </div>
+          </div>
+
+          <!-- 信貸 / 質押借貸專屬欄位 -->
+          <div v-if="accForm.type === 'loan'" class="space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="min-w-0">
+                <label class="font-bold text-slate-400 block mb-1">年利率 %（選填）</label>
+                <input type="number" step="0.01" v-model.number="accForm.interestRate" placeholder="如 3.9 或 2.2"
+                       class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-2.5 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
+              </div>
+              <div class="min-w-0">
+                <label class="font-bold text-slate-400 block mb-1">每月還款日（選填）</label>
+                <input type="number" min="0" max="31" v-model.number="accForm.dueDay" placeholder="如 15（質押可填 0）"
+                       class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-2.5 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
+              </div>
+            </div>
+            <div class="min-w-0">
+              <label class="font-bold text-slate-400 block mb-1">貸款備註（選填）</label>
+              <input type="text" v-model.trim="accForm.loanNote" placeholder="例如：月付 23,000 / 元大證金 0050 擔保"
+                     class="w-full min-w-0 bg-obsidian-950 border border-white/15 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
             </div>
           </div>
 
@@ -1337,7 +1425,7 @@
       { name: '居家', icon: '🏠', subs: ['房租房貸', '水電瓦斯', '電信網路', '修繕'] },
       { name: '娛樂', icon: '🎮', subs: ['串流訂閱', '電影遊戲', '旅遊', '運動'] },
       { name: '醫療保險', icon: '🏥', subs: ['看診藥品', '保費', '保健'] },
-      { name: '其他', icon: '📦', subs: ['紅包禮金', '稅金', '學習'] }
+      { name: '其他', icon: '📦', subs: ['紅包禮金', '稅金', '貸款利息', '學習'] }
     ];
 
     const DEFAULT_INCOME_CATEGORIES = [
@@ -1359,7 +1447,7 @@
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
-    // 2026年12月 貼近台灣生活的範例資料 (含時間欄位)
+    // 2026年12月 範例資料 (含證券戶、信貸與質押範例)
     function buildSampleData() {
       return {
         updatedAt: Date.now(),
@@ -1368,8 +1456,11 @@
           { id: 'acc_bank1', name: '台新 Richart', type: 'bank', icon: '🏦', initialBalance: 185000 },
           { id: 'acc_bank2', name: '國泰世華', type: 'bank', icon: '🏦', initialBalance: 92000 },
           { id: 'acc_ewallet', name: 'LINE Pay / 悠遊卡', type: 'ewallet', icon: '📱', initialBalance: 4200 },
+          { id: 'acc_inv1', name: '證券交割戶', type: 'investment', icon: '📈', initialBalance: 120000 },
           { id: 'acc_cc1', name: '國泰 CUBE 卡', type: 'credit', icon: '💳', initialBalance: 0, creditLimit: 200000, billingDay: 15, dueDay: 3 },
-          { id: 'acc_cc2', name: '台新玫瑰 Giving', type: 'credit', icon: '💳', initialBalance: 0, creditLimit: 150000, billingDay: 20, dueDay: 8 }
+          { id: 'acc_cc2', name: '台新玫瑰 Giving', type: 'credit', icon: '💳', initialBalance: 0, creditLimit: 150000, billingDay: 20, dueDay: 8 },
+          { id: 'acc_loan1', name: '個人信貸', type: 'loan', icon: '🏛️', initialBalance: -1500000, interestRate: 2.2, dueDay: 10, loanNote: '月還款約 $23,000' },
+          { id: 'acc_loan2', name: '元大證金 0050 質押', type: 'loan', icon: '🛡️', initialBalance: -1400000, interestRate: 3.9, dueDay: 0, loanNote: '到期展延結算利息' }
         ],
         transactions: [
           { id: 'tx_1', type: 'income', amount: 100000, date: '2026-12-05', time: '09:00', category: '薪資', subCategory: '月薪', accountId: 'acc_bank1', note: '12月薪資入帳', tags: ['固定收入'] },
@@ -1382,7 +1473,7 @@
           { id: 'tx_8', type: 'expense', amount: 2490, date: '2026-12-08', time: '21:15', category: '購物', subCategory: '網購', accountId: 'acc_cc1', note: 'PChome 補貨日用品', tags: [] },
           { id: 'tx_9', type: 'expense', amount: 699, date: '2026-12-09', time: '09:05', category: '居家', subCategory: '電信網路', accountId: 'acc_cc2', note: '中華電信 5G 月租', tags: ['固定支出'] },
           { id: 'tx_10', type: 'expense', amount: 145, date: '2026-12-09', time: '15:20', category: '飲食', subCategory: '飲料點心', accountId: 'acc_ewallet', note: '星巴克燕麥拿鐵', tags: [] },
-          { id: 'tx_11', type: 'expense', amount: 580, date: '2026-12-10', time: '07:45', category: '交通', subCategory: '高鐵台鐵', accountId: 'acc_cc1', note: '高鐵新竹-台北來回', tags: ['報帳'] },
+          { id: 'tx_11', type: 'card_payment', amount: 20250, fee: 2750, date: '2026-12-10', time: '09:00', accountId: 'acc_bank1', toAccountId: 'acc_loan1', note: '12月信貸還款（本金+利息）', tags: ['固定支出'] },
           { id: 'tx_12', type: 'expense', amount: 420, date: '2026-12-10', time: '18:05', category: '醫療保險', subCategory: '保健', accountId: 'acc_cc2', note: '維他命B群', tags: [] },
           { id: 'tx_13', type: 'income', amount: 320, date: '2026-12-10', time: '20:00', category: '回饋退稅', subCategory: '刷卡回饋', accountId: 'acc_bank2', note: '小樹點折抵入帳', tags: [] },
           { id: 'tx_14', type: 'transfer', amount: 3000, fee: 0, date: '2026-12-11', time: '11:30', accountId: 'acc_bank1', toAccountId: 'acc_ewallet', note: '儲值 LINE Pay', tags: [] },
@@ -1461,9 +1552,9 @@
           presetTags: ['固定支出', '旅遊', '報帳', '聚餐', '固定收入'],
           customTagInput: '',
 
-          // 帳戶 Modal
+          // 帳戶 Modal (支援證券戶與信貸/質押借貸)
           accModal: { show: false, editingId: null },
-          accForm: { name: '', type: 'bank', icon: '🏦', initialBalance: 0, creditLimit: 100000, billingDay: 15, dueDay: 3 },
+          accForm: { name: '', type: 'bank', icon: '🏦', initialBalance: 0, creditLimit: 100000, billingDay: 15, dueDay: 3, interestRate: 0, loanNote: '' },
           accIconTab: 'bank',
           accIconGroups: [
             {
@@ -1478,7 +1569,7 @@
             },
             {
               id: 'invest',
-              label: '投資理財',
+              label: '投資/借貸',
               icons: ['📈', '📊', '💹', '🌐', '🏢', '🏠', '🛡️', '⚖️', '🧭', '🚀', '🔋', '🧲', '🔑', '📦', '🥇', '🏆']
             },
             {
@@ -1492,7 +1583,7 @@
           recModal: { show: false },
           recForm: { type: 'expense', name: '', amount: 0, day: 5, category: '居家', accountId: '' },
 
-          // GitHub Private Gist 同步設定
+          // GitHub Private Gist 同步設定 (idle | pending | syncing | synced | error)
           githubToken: '',
           githubGistId: '',
           gistAutoSync: true,
@@ -1527,22 +1618,22 @@
           });
           return Object.values(map).map(a => ({
             ...a,
-            unpaid: a.type === 'credit' ? Math.max(0, -a.currentBalance) : 0
+            unpaid: (a.type === 'credit' || a.type === 'loan') ? Math.max(0, -a.currentBalance) : 0
           }));
         },
 
-        nonCreditAccounts() {
-          return this.accounts.filter(a => a.type !== 'credit');
+        assetAccounts() {
+          return this.accounts.filter(a => a.type !== 'credit' && a.type !== 'loan');
         },
-        creditAccounts() {
-          return this.accounts.filter(a => a.type === 'credit');
+        liabilityAccounts() {
+          return this.accounts.filter(a => a.type === 'credit' || a.type === 'loan');
         },
 
         accountSummary() {
           let totalAssets = 0;
           let totalDebt = 0;
           this.accountsWithBalance.forEach(a => {
-            if (a.type === 'credit') {
+            if (a.type === 'credit' || a.type === 'loan') {
               totalDebt += a.unpaid;
             } else {
               if (a.currentBalance >= 0) totalAssets += a.currentBalance;
@@ -1554,14 +1645,16 @@
 
         accountGroups() {
           const defs = [
-            { type: 'cash', label: '💵 現金' },
-            { type: 'bank', label: '🏦 銀行帳戶' },
-            { type: 'ewallet', label: '📱 電子支付' },
-            { type: 'credit', label: '💳 信用卡' }
+            { type: 'cash', label: '💵 現金', isDebt: false },
+            { type: 'bank', label: '🏦 銀行帳戶', isDebt: false },
+            { type: 'ewallet', label: '📱 電子支付', isDebt: false },
+            { type: 'investment', label: '📈 證券戶 / 投資帳戶', isDebt: false },
+            { type: 'credit', label: '💳 信用卡', isDebt: true },
+            { type: 'loan', label: '🏛️ 信貸 / 質押借貸', isDebt: true }
           ];
           return defs.map(d => {
             const items = this.accountsWithBalance.filter(a => a.type === d.type);
-            const subtotal = d.type === 'credit'
+            const subtotal = d.isDebt
               ? items.reduce((s, a) => s + a.unpaid, 0)
               : items.reduce((s, a) => s + a.currentBalance, 0);
             return { ...d, items, subtotal };
@@ -1626,7 +1719,6 @@
           return cells;
         },
 
-        // 篩選後的時間軸分組明細（同日依時間由新到舊排序）
         groupedTransactions() {
           const kw = this.filterKeyword.toLowerCase();
           const list = this.currentMonthTransactions.filter(tx => {
@@ -1719,10 +1811,14 @@
           this.pullFromGist(true);
         }
         document.addEventListener('visibilitychange', this.handleVisibilityChange);
+        window.addEventListener('pagehide', this.handlePageHide);
+        window.addEventListener('beforeunload', this.handleBeforeUnload);
       },
 
       unmounted() {
         document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+        window.removeEventListener('pagehide', this.handlePageHide);
+        window.removeEventListener('beforeunload', this.handleBeforeUnload);
       },
 
       methods: {
@@ -1775,12 +1871,18 @@
         },
         getTxIcon(tx) {
           if (tx.type === 'transfer') return '🔄';
-          if (tx.type === 'card_payment') return '💳';
+          if (tx.type === 'card_payment') {
+            const target = this.accounts.find(a => a.id === tx.toAccountId);
+            return target?.type === 'loan' ? '💸' : '💳';
+          }
           return this.getCategoryIcon(tx.type, tx.category);
         },
         getTxTitle(tx) {
           if (tx.type === 'transfer') return '帳戶轉帳';
-          if (tx.type === 'card_payment') return '繳納卡費';
+          if (tx.type === 'card_payment') {
+            const target = this.accounts.find(a => a.id === tx.toAccountId);
+            return target?.type === 'loan' ? '償還貸款' : '繳納卡費';
+          }
           return tx.subCategory ? `${tx.category} · ${tx.subCategory}` : tx.category;
         },
         getTxAccountLabel(tx) {
@@ -1842,10 +1944,18 @@
         quickPayCard(cardAcc) {
           this.openTxModal();
           this.txForm.type = 'card_payment';
-          this.txForm.accountId = this.nonCreditAccounts[0]?.id || '';
+          this.txForm.accountId = this.assetAccounts[0]?.id || '';
           this.txForm.toAccountId = cardAcc.id;
           this.txForm.note = `繳納 ${cardAcc.name} 卡費`;
           this.calcExpr = cardAcc.unpaid > 0 ? String(Math.round(cardAcc.unpaid)) : '';
+        },
+        quickPayLoan(loanAcc) {
+          this.openTxModal();
+          this.txForm.type = 'card_payment';
+          this.txForm.accountId = this.assetAccounts.find(a => a.type === 'bank')?.id || this.assetAccounts[0]?.id || '';
+          this.txForm.toAccountId = loanAcc.id;
+          this.txForm.note = `償還 ${loanAcc.name} 本金`;
+          this.calcExpr = '';
         },
         setTxType(type) {
           this.txForm.type = type;
@@ -1856,10 +1966,10 @@
             this.txForm.category = this.incomeCategories[0]?.name || '薪資';
             this.txForm.subCategory = this.incomeCategories[0]?.subs[0] || '';
           } else if (type === 'card_payment') {
-            this.txForm.accountId = this.nonCreditAccounts[0]?.id || '';
-            this.txForm.toAccountId = this.creditAccounts[0]?.id || '';
+            this.txForm.accountId = this.assetAccounts[0]?.id || '';
+            this.txForm.toAccountId = this.liabilityAccounts[0]?.id || '';
           } else if (type === 'transfer') {
-            this.txForm.accountId = this.nonCreditAccounts[0]?.id || '';
+            this.txForm.accountId = this.assetAccounts[0]?.id || this.accounts[0]?.id || '';
             this.txForm.toAccountId = this.accounts.find(a => a.id !== this.txForm.accountId)?.id || '';
           }
         },
@@ -1912,6 +2022,10 @@
             this.showToast('轉出與轉入帳戶不能相同', 'error');
             return;
           }
+          if (this.txForm.type === 'card_payment' && !this.txForm.toAccountId) {
+            this.showToast('請先建立信用卡或貸款帳戶', 'error');
+            return;
+          }
           const payload = {
             id: this.txModal.editingId || ('tx_' + Date.now()),
             type: this.txForm.type,
@@ -1956,21 +2070,26 @@
               name: acc.name,
               type: acc.type,
               icon: acc.icon || '🏦',
-              initialBalance: Number(acc.initialBalance) || 0,
+              // 貸款類型編輯時顯示正數本金，儲存時再自動轉負值計入負債
+              initialBalance: acc.type === 'loan' ? Math.abs(Number(acc.initialBalance) || 0) : (Number(acc.initialBalance) || 0),
               creditLimit: Number(acc.creditLimit) || 100000,
               billingDay: Number(acc.billingDay) || 15,
-              dueDay: Number(acc.dueDay) || 3
+              dueDay: Number(acc.dueDay) || 0,
+              interestRate: Number(acc.interestRate) || 0,
+              loanNote: acc.loanNote || ''
             };
-            this.accIconTab = (acc.type === 'credit' || acc.type === 'ewallet') ? 'credit' : 'bank';
+            if (acc.type === 'credit' || acc.type === 'ewallet') this.accIconTab = 'credit';
+            else if (acc.type === 'investment' || acc.type === 'loan') this.accIconTab = 'invest';
+            else this.accIconTab = 'bank';
           } else {
             this.accModal = { show: true, editingId: null };
-            this.accForm = { name: '', type: 'bank', icon: '🏦', initialBalance: 0, creditLimit: 100000, billingDay: 15, dueDay: 3 };
+            this.accForm = { name: '', type: 'bank', icon: '🏦', initialBalance: 0, creditLimit: 100000, billingDay: 15, dueDay: 3, interestRate: 0, loanNote: '' };
             this.accIconTab = 'bank';
           }
         },
         onAccTypeChange() {
-          const defaults = { cash: '💵', bank: '🏦', ewallet: '📱', credit: '💳' };
-          const tabMap = { cash: 'bank', bank: 'bank', ewallet: 'credit', credit: 'credit' };
+          const defaults = { cash: '💵', bank: '🏦', ewallet: '📱', investment: '📈', credit: '💳', loan: '🏛️' };
+          const tabMap = { cash: 'bank', bank: 'bank', ewallet: 'credit', investment: 'invest', credit: 'credit', loan: 'invest' };
           if (!this.accModal.editingId) {
             this.accForm.icon = defaults[this.accForm.type] || '🏦';
           }
@@ -1981,9 +2100,12 @@
             this.showToast('請輸入帳戶名稱', 'error');
             return;
           }
+          const rawInit = Number(this.accForm.initialBalance) || 0;
+          const normalizedInit = this.accForm.type === 'loan' ? -Math.abs(rawInit) : rawInit;
           const obj = {
             id: this.accModal.editingId || ('acc_' + Date.now()),
-            ...this.accForm
+            ...this.accForm,
+            initialBalance: normalizedInit
           };
           if (this.accModal.editingId) {
             const idx = this.accounts.findIndex(a => a.id === this.accModal.editingId);
@@ -2261,7 +2383,7 @@
         // ==================== 本機儲存、JSON / CSV 備份 ====================
         buildPayload() {
           return {
-            version: '1.6',
+            version: '1.7',
             updatedAt: this.updatedAt || Date.now(),
             accounts: this.accounts,
             transactions: this.transactions,
@@ -2306,7 +2428,7 @@
           const blob = new Blob([JSON.stringify(this.buildPayload(), null, 2)], { type: 'application/json' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `ledgerflow_v1_6_backup_${getTodayStr()}.json`;
+          a.download = `ledgerflow_v1_7_backup_${getTodayStr()}.json`;
           a.click();
           this.showToast('已匯出 JSON 備份檔');
         },
@@ -2328,11 +2450,11 @@
           e.target.value = '';
         },
         exportCsv() {
-          const header = ['日期', '時間', '類型', '主分類', '子分類', '金額', '手續費', '帳戶', '轉入帳戶', '備註', '標籤'];
+          const header = ['日期', '時間', '類型', '主分類', '子分類', '金額', '手續費/利息', '帳戶', '轉入帳戶', '備註', '標籤'];
           const rows = this.transactions.map(tx => [
             tx.date,
             tx.time || '',
-            { expense: '支出', income: '收入', transfer: '轉帳', card_payment: '繳卡費' }[tx.type] || tx.type,
+            { expense: '支出', income: '收入', transfer: '轉帳', card_payment: '繳費/還貸' }[tx.type] || tx.type,
             tx.category || '',
             tx.subCategory || '',
             tx.amount,
@@ -2346,14 +2468,14 @@
           const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `ledgerflow_v1_6_report_${getTodayStr()}.csv`;
+          a.download = `ledgerflow_v1_7_report_${getTodayStr()}.csv`;
           a.click();
           this.showToast('已匯出 Excel CSV 報表');
         },
         confirmResetAll() {
           this.openConfirm(
             '🗑️ 清空範例 / 重置全部資料',
-            '確定要清空所有記帳明細與範例資料，只保留預設現金帳戶重新開始嗎？此動作無法復原。',
+            '確定要清空所有記帳明細與範例資料，只保留預設現金與銀行帳戶重新開始嗎？此動作無法復原。',
             () => {
               this.accounts = [
                 { id: 'acc_cash', name: '錢包現金', type: 'cash', icon: '💵', initialBalance: 0 },
@@ -2369,7 +2491,7 @@
           );
         },
 
-        // ==================== GitHub Private Gist 自動覆蓋同步 ====================
+        // ==================== GitHub Private Gist 0.8秒極速即時同步 + keepalive 防漏傳 ====================
         loadGistConfig() {
           try {
             const raw = localStorage.getItem(GIST_CONFIG_KEY);
@@ -2393,14 +2515,39 @@
         scheduleGistAutoSync() {
           if (!this.githubToken || !this.gistAutoSync || this.isPullingGist) return;
           if (gistSyncTimer) clearTimeout(gistSyncTimer);
-          this.gistSyncState = 'syncing';
+          this.gistSyncState = 'pending';
           gistSyncTimer = setTimeout(() => {
-            this.pushToGist(true);
-          }, 2500);
+            gistSyncTimer = null;
+            this.pushToGist(true, false);
+          }, 800);
+        },
+        flushPendingGistSync() {
+          if (!this.githubToken || !this.gistAutoSync) return;
+          if (this.gistSyncState === 'pending') {
+            if (gistSyncTimer) {
+              clearTimeout(gistSyncTimer);
+              gistSyncTimer = null;
+            }
+            this.pushToGist(true, true);
+          }
         },
         handleVisibilityChange() {
-          if (document.visibilityState === 'visible' && this.githubToken && this.gistAutoSync) {
-            this.pullFromGist(true);
+          if (document.visibilityState === 'hidden') {
+            this.flushPendingGistSync();
+          } else if (document.visibilityState === 'visible' && this.githubToken && this.gistAutoSync) {
+            if (this.gistSyncState !== 'pending' && this.gistSyncState !== 'syncing') {
+              this.pullFromGist(true);
+            }
+          }
+        },
+        handlePageHide() {
+          this.flushPendingGistSync();
+        },
+        handleBeforeUnload(e) {
+          if (this.githubToken && this.gistAutoSync && (this.gistSyncState === 'pending' || this.gistSyncState === 'syncing')) {
+            this.flushPendingGistSync();
+            e.preventDefault();
+            e.returnValue = '';
           }
         },
         async findExistingGistId() {
@@ -2413,12 +2560,16 @@
           const found = list.find(g => g.files && g.files[GIST_FILENAME]);
           return found ? found.id : '';
         },
-        async pushToGist(isSilent = false) {
+        async pushToGist(isSilent = false, useKeepalive = false) {
           if (!this.githubToken) return;
+          if (gistSyncTimer) {
+            clearTimeout(gistSyncTimer);
+            gistSyncTimer = null;
+          }
           this.gistSyncState = 'syncing';
           try {
             let gid = this.githubGistId;
-            if (!gid) {
+            if (!gid && !useKeepalive) {
               gid = await this.findExistingGistId();
               if (gid) {
                 this.githubGistId = gid;
@@ -2434,7 +2585,7 @@
             };
             const url = gid ? `https://api.github.com/gists/${gid}` : 'https://api.github.com/gists';
             const method = gid ? 'PATCH' : 'POST';
-            const res = await fetch(url, {
+            const fetchOpts = {
               method,
               headers: {
                 Authorization: `token ${this.githubToken}`,
@@ -2442,7 +2593,10 @@
                 'Content-Type': 'application/json'
               },
               body: JSON.stringify(body)
-            });
+            };
+            if (useKeepalive) fetchOpts.keepalive = true;
+
+            const res = await fetch(url, fetchOpts);
             if (!res.ok) throw new Error('Gist 上傳失敗 (' + res.status + ')');
             const data = await res.json();
             if (data.id && data.id !== this.githubGistId) {
@@ -2452,7 +2606,7 @@
             const n = new Date();
             this.gistLastSyncTime = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}:${String(n.getSeconds()).padStart(2,'0')}`;
             this.gistSyncState = 'synced';
-            if (!isSilent) this.showToast('已上傳覆蓋至 GitHub Private Gist！');
+            if (!isSilent) this.showToast('已立即上傳覆蓋至 GitHub Private Gist！');
           } catch (e) {
             this.gistSyncState = 'error';
             if (!isSilent) this.showToast(e.message || 'Gist 同步失敗', 'error');
